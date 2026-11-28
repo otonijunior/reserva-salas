@@ -11,7 +11,7 @@ const CAMPOS_OBRIGATORIOS = ['sala', 'inicio', 'fim', 'responsavel'];
  * @param {object} pedido   { sala, inicio, fim, responsavel } com datas em ISO 8601
  * @param {Date} agora      momento atual (injetado para o teste controlar o tempo)
  */
-export function criarReserva(reservas, pedido, agora = new Date()) {
+export function criarReserva(reservas, pedido, agora = new Date(), proximoId = reservas.length + 1) {
   const faltando = CAMPOS_OBRIGATORIOS.filter((campo) => !pedido?.[campo]);
   if (faltando.length) return { status: 400, erro: `Campos obrigatórios: ${faltando.join(', ')}` };
 
@@ -34,11 +34,25 @@ export function criarReserva(reservas, pedido, agora = new Date()) {
   if (conflito) return { status: 409, erro: `Conflito de horário na sala ${pedido.sala}` };
 
   const reserva = {
-    id: reservas.length + 1,
+    id: proximoId,
     sala: pedido.sala,
     inicio: inicio.toISOString(),
     fim: fim.toISOString(),
     responsavel: pedido.responsavel,
   };
   return { status: 201, reserva };
+}
+
+export function cancelarReserva(reservas, id, agora = new Date()) {
+  const reserva = reservas.find((existente) => existente.id === Number(id));
+  if (!reserva) return { status: 404, erro: `Reserva não encontrada: ${id}` };
+
+  const inicio = new Date(reserva.inicio);
+  if (inicio < agora) return { status: 400, erro: 'Não é possível cancelar uma reserva que começa no passado' };
+
+  return {
+    status: 200,
+    reserva,
+    reservas: reservas.filter((existente) => existente.id !== reserva.id),
+  };
 }

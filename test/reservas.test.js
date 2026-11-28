@@ -1,7 +1,7 @@
 // Testes das regras de reserva. Cada teste cita o critério de aceite (CA) da SPEC que ele prova.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { criarReserva } from '../src/reservas.js';
+import { criarReserva, cancelarReserva } from '../src/reservas.js';
 
 const AGORA = new Date('2026-12-01T08:00:00-03:00');
 const pedido = (extra = {}) => ({
@@ -112,4 +112,55 @@ test('CA-2: conflito na mesma sala é 409; encostado e outra sala são 201', asy
 
     assert.equal(r.status, 201);
   });
+});
+
+test('CA-1 (SPEC-002): cancelar pelo id remove da agenda e devolve 200', () => {
+  const existentes = [RESERVA_EXISTENTE];
+  const r = cancelarReserva(existentes, RESERVA_EXISTENTE.id, AGORA);
+
+  assert.equal(r.status, 200);
+  assert.equal(r.reserva.id, RESERVA_EXISTENTE.id);
+  assert.deepEqual(r.reservas, []);
+  assert.equal(existentes.length, 1);
+});
+
+test('CA-3 (SPEC-002): cancelar reserva que começa no passado devolve 400', () => {
+  const passada = {
+    ...RESERVA_EXISTENTE,
+    inicio: '2026-12-01T07:00:00-03:00',
+    fim: '2026-12-01T09:00:00-03:00',
+  };
+  const r = cancelarReserva([passada], passada.id, AGORA);
+
+  assert.equal(r.status, 400);
+  assert.match(r.erro, /passado/i);
+});
+
+test('CA-4 (SPEC-002): cancelar id inexistente devolve 404', () => {
+  const r = cancelarReserva([RESERVA_EXISTENTE], 999, AGORA);
+
+  assert.equal(r.status, 404);
+  assert.match(r.erro, /999/);
+});
+
+test('CA-5 (SPEC-002): cancelar reserva que começa exatamente agora é aceito', () => {
+  const agoraReserva = {
+    ...RESERVA_EXISTENTE,
+    inicio: AGORA.toISOString(),
+    fim: '2026-12-01T10:00:00-03:00',
+  };
+  const r = cancelarReserva([agoraReserva], agoraReserva.id, AGORA);
+
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.reservas, []);
+});
+
+test('CA-2 (SPEC-002): sala cancelada pode ser reservada de novo', () => {
+  const cancelado = cancelarReserva([RESERVA_EXISTENTE], RESERVA_EXISTENTE.id, AGORA);
+  const r = criarReserva(cancelado.reservas, pedido({ responsavel: 'prof.bia' }), AGORA);
+
+  assert.equal(cancelado.status, 200);
+  assert.equal(r.status, 201);
+  assert.equal(r.reserva.sala, 'lab-1');
+  assert.equal(r.reserva.responsavel, 'prof.bia');
 });

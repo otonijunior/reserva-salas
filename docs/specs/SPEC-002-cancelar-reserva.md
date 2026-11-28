@@ -1,6 +1,6 @@
 # SPEC-002 · Cancelar reserva
 
-- **Situação:**  revisado 
+- **Situação:** aprovada
 - **Dono:** Otoni Cardoso do Vale Júnior (aluno do curso)
 
 ## Problema
@@ -27,7 +27,7 @@ Reserva (SPEC-001), reserva recorrente, aprovação, notificação por e-mail, l
 
 ---
 Conferência antes de aprovar (ou rode `/revisar-spec` no Claude Code):
-- [ ] Todo critério vira um teste automático sem interpretação
-- [ ] Há pelo menos um caso de erro e um caso de borda
-- [ ] "Fora de escopo" tem pelo menos um item
-- [ ] Nenhuma pergunta aberta bloqueia o primeiro critério
+- [x] Todo critério vira um teste automático sem interpretação
+- [x] Há pelo menos um caso de erro e um caso de borda
+- [x] "Fora de escopo" tem pelo menos um item
+- [x] Nenhuma pergunta aberta bloqueia o primeiro critério
