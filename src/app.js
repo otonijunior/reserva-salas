@@ -1,10 +1,11 @@
 // Camada HTTP: só traduz requisição em chamada de função e resultado em resposta.
 // A regra de negócio mora em reservas.js.
 import { SALAS } from './salas.js';
-import { criarReserva } from './reservas.js';
+import { criarReserva, cancelarReserva } from './reservas.js';
 
-export function criarApp({ agora = () => new Date() } = {}) {
-  const reservas = [];
+export function criarApp({ agora = () => new Date(), reservasIniciais = [] } = {}) {
+  let reservas = [...reservasIniciais];
+  let proximoId = Math.max(0, ...reservas.map((r) => Number(r.id) || 0)) + 1;
 
   return async function tratar(req, res) {
     const url = new URL(req.url, 'http://localhost');
@@ -13,9 +14,20 @@ export function criarApp({ agora = () => new Date() } = {}) {
       if (req.method === 'GET' && url.pathname === '/reservas') return responder(res, 200, reservas);
       if (req.method === 'POST' && url.pathname === '/reservas') {
         const pedido = await lerJson(req);
-        const resultado = criarReserva(reservas, pedido, agora());
-        if (resultado.reserva) reservas.push(resultado.reserva);
+        const resultado = criarReserva(reservas, pedido, agora(), proximoId);
+        if (resultado.reserva) {
+          reservas.push(resultado.reserva);
+          proximoId += 1;
+        }
         return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
+      }
+      if (req.method === 'DELETE') {
+        const match = url.pathname.match(/^\/reservas\/([^/]+)$/);
+        if (match) {
+          const resultado = cancelarReserva(reservas, match[1], agora());
+          if (resultado.reservas) reservas = resultado.reservas;
+          return responder(res, resultado.status, resultado.reserva ?? { erro: resultado.erro });
+        }
       }
       return responder(res, 404, { erro: 'Rota não encontrada' });
     } catch (e) {
